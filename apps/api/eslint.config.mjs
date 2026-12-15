@@ -30,6 +30,8 @@ export default tseslint.config(
     rules: {
       // Tests build plain fixtures; they are never real DTO instances.
       '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
+      // Jest matchers like expect.objectContaining() return `any`.
+      '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },
   {
