@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Todo } from '@prisma/client';
+import { Todo } from './types';
 import { TodosController } from './todos.controller';
 import { TodosService } from './todos.service';
 

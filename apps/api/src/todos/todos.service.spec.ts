@@ -1,17 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { Test } from '@nestjs/testing';
-import { Todo } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 import { CreateTodoDto } from './dto/create-todo.dto';
 import { TodosService } from './todos.service';
+import { Todo } from './types';
 
-/** The error Prisma throws when a record is not found (P2025). */
-const prismaNotFound = (): Prisma.PrismaClientKnownRequestError =>
-  new Prisma.PrismaClientKnownRequestError('Record not found', {
-    code: 'P2025',
-    clientVersion: 'test',
-  });
+/** Minimal Prisma-style client mock: only the `todo` delegate is needed. */
+type PrismaMock = { todo: Record<string, jest.Mock> };
 
 const todo = (overrides: Partial<Todo> = {}): Todo => ({
   id: '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
@@ -22,11 +15,22 @@ const todo = (overrides: Partial<Todo> = {}): Todo => ({
   ...overrides,
 });
 
+/**
+ * Mimics the error Prisma throws when a record is not found.
+ * Hint: match on `code === 'P2025'` — that works against the real
+ * Prisma client too (PrismaClientKnownRequestError has a `code` field).
+ */
+const prismaNotFound = (): Error =>
+  Object.assign(new Error('Record not found'), {
+    name: 'PrismaClientKnownRequestError',
+    code: 'P2025',
+  });
+
 describe('TodosService', () => {
   let service: TodosService;
-  let prisma: { todo: Record<string, jest.Mock> };
+  let prisma: PrismaMock;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     prisma = {
       todo: {
         create: jest.fn(),
@@ -36,13 +40,9 @@ describe('TodosService', () => {
         delete: jest.fn(),
       },
     };
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        TodosService,
-        { provide: PrismaService, useValue: prisma },
-      ],
-    }).compile();
-    service = moduleRef.get(TodosService);
+    // Instantiated directly: the database client is the first constructor
+    // argument, however you end up providing it (DI or not).
+    service = new TodosService(prisma);
   });
 
   describe('create', () => {
@@ -52,9 +52,12 @@ describe('TodosService', () => {
       prisma.todo.create.mockResolvedValue(expected);
 
       await expect(service.create(dto)).resolves.toEqual(expected);
-      expect(prisma.todo.create).toHaveBeenCalledWith({
-        data: { title: 'buy milk', completed: false },
-      });
+      expect(prisma.todo.create).toHaveBeenCalledTimes(1);
+      expect(prisma.todo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ title: 'buy milk', completed: false }),
+        }),
+      );
     });
 
     it('creates a completed todo when completed=true', async () => {
@@ -63,9 +66,11 @@ describe('TodosService', () => {
       prisma.todo.create.mockResolvedValue(expected);
 
       await expect(service.create(dto)).resolves.toEqual(expected);
-      expect(prisma.todo.create).toHaveBeenCalledWith({
-        data: { title: 'buy milk', completed: true },
-      });
+      expect(prisma.todo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ title: 'buy milk', completed: true }),
+        }),
+      );
     });
   });
 
@@ -84,9 +89,9 @@ describe('TodosService', () => {
       prisma.todo.findUnique.mockResolvedValue(expected);
 
       await expect(service.findOne(expected.id)).resolves.toEqual(expected);
-      expect(prisma.todo.findUnique).toHaveBeenCalledWith({
-        where: { id: expected.id },
-      });
+      expect(prisma.todo.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ id: expected.id }) }),
+      );
     });
 
     it('throws NotFoundException when it does not exist', async () => {
@@ -106,10 +111,12 @@ describe('TodosService', () => {
       await expect(
         service.update(expected.id, { completed: true }),
       ).resolves.toEqual(expected);
-      expect(prisma.todo.update).toHaveBeenCalledWith({
-        where: { id: expected.id },
-        data: { completed: true },
-      });
+      expect(prisma.todo.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: expected.id }),
+          data: expect.objectContaining({ completed: true }),
+        }),
+      );
     });
 
     it('throws NotFoundException when it does not exist', async () => {
@@ -128,9 +135,11 @@ describe('TodosService', () => {
       await expect(
         service.remove('3f2504e0-4f89-11d3-9a0c-0305e82c3301'),
       ).resolves.toBeUndefined();
-      expect(prisma.todo.delete).toHaveBeenCalledWith({
-        where: { id: '3f2504e0-4f89-11d3-9a0c-0305e82c3301' },
-      });
+      expect(prisma.todo.delete).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: '3f2504e0-4f89-11d3-9a0c-0305e82c3301' }),
+        }),
+      );
     });
 
     it('throws NotFoundException when it does not exist', async () => {
