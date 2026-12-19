@@ -6,10 +6,13 @@ deploy the app to a real VM with a real CI/CD pipeline.
 
 ## The target
 
-A single low-spec VM:
+A single, very low-spec VM:
 
 - Host: `103.117.150.77`
 - User: `engineer`
+- Specs: **1 CPU core, 2 GB RAM** — you must set up a **4 GB swap file** on
+  this VM as part of the task. Without it, this deployment will not fit in
+  memory and the task cannot be completed at all.
 - Auth: SSH private key (provided to you separately — **never** commit it)
 
 The VM is small. It can *run* the app. It cannot *build* it.
@@ -26,39 +29,41 @@ pushes images to a container registry, the VM pulls and runs them.
 
 ## Requirements
 
-1. **Pipeline**: push to `main` triggers build → push → deploy. Fully automatic.
-2. **Registry**: images live in a container registry, not on the VM.
-3. **Secrets**: the SSH private key and all credentials live in CI/CD secret
-   storage. A leaked secret is an automatic fail.
-4. **Database**: Postgres runs on the VM with a persistent volume. Schema
-   changes must be applied automatically as part of deploy.
-5. **Health check**: after each deploy, the pipeline verifies
+1. **CI/CD tool: GitHub Actions. Mandatory.** No other CI platform.
+2. **Pipeline**: push to `main` triggers build → push → deploy. Fully automatic.
+3. **Registry**: images must live in a container registry, not on the VM.
+   GHCR is recommended (free for public repos), but any registry is
+   acceptable — public Docker Hub is fine too.
+4. **Secrets**: the SSH private key and all credentials live in GitHub
+   Actions secrets. A leaked secret is an automatic fail.
+5. **Database**: Postgres runs on the VM with a persistent volume.
+6. **Migrations**: your pipeline must detect and apply Prisma schema
+   changes automatically on deploy. When a commit changes
+   `schema.prisma`, the new schema must be applied to the database as
+   part of the deploy — no manual `db push` over SSH. Test this: add a
+   column, push, and prove the deployed app uses it.
+7. **Swap**: the 4 GB swap file must exist and be active
+   (`free -h` on the VM must show it).
+8. **Health check**: after each deploy, the pipeline verifies
    `GET http://103.117.150.77:<port>/todos` returns `200`. A red pipeline
    means a broken deploy.
-6. **Port discipline**: the app must be reachable without SSH tunneling.
-7. **Docs**: your repo must contain a short `DEPLOYMENT.md` — architecture
-   diagram (even ASCII), what runs where, how a deploy flows, how you would
-   roll back a bad release.
+9. **Port discipline**: the app must be reachable without SSH tunneling.
+10. **Docs**: your repo must contain a short `DEPLOYMENT.md` — architecture
+    diagram (even ASCII), what runs where, how a deploy flows, how you would
+    roll back a bad release.
 
 ## Acceptance criteria
 
 Grading is done by pushing a commit to `main` and watching:
 
 - [ ] Pipeline starts on its own, builds and pushes images (not on the VM)
+- [ ] A 4 GB swap file exists and is active on the VM
 - [ ] VM is running the new version within ~10 minutes, no human action
 - [ ] `GET /todos` returns `200` with the new behavior
+- [ ] A `schema.prisma` change ships and is applied automatically on deploy
 - [ ] `docker ps` (or equivalent) on the VM shows images pulled from a registry
 - [ ] No secrets anywhere in the repo or pipeline logs
 - [ ] Data survives a redeploy (create a todo, deploy again, todo still there)
-
-## Hints (not instructions)
-
-- GitHub Actions + GHCR is free for public repos and is enough to pass.
-- The VM has Docker. That may be all it has — plan accordingly.
-- `POST /todos` requires `Content-Type: application/json` — use it to prove
-  the deployed API is really yours.
-- Think about what happens on the 3rd, 10th, and 50th deploy: old images,
-  restarting containers, dangling volumes.
 
 ## Warning
 
