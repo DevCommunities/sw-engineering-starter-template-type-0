@@ -64,9 +64,3 @@ Grading is done by pushing a commit to `main` and watching:
 - [ ] `docker ps` (or equivalent) on the VM shows images pulled from a registry
 - [ ] No secrets anywhere in the repo or pipeline logs
 - [ ] Data survives a redeploy (create a todo, deploy again, todo still there)
-
-## Warning
-
-This is a **shared VM**. Other students deploy to the same machine. Do not
-touch containers, ports, or files that are not yours. Use your assigned
-port range. Breaking the host for everyone is an automatic fail.
