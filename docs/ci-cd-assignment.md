@@ -17,6 +17,24 @@ A single, very low-spec VM:
 
 The VM is small. It can *run* the app. It cannot *build* it.
 
+## How the app must be served
+
+The whole app is served on **port 80**, behind **Traefik** as the reverse
+proxy (Traefik is mandatory). Traefik routes:
+
+| Path    | Routed to    |
+| ------- | ------------ |
+| `/`     | the web app  |
+| `/api`  | the API      |
+
+So from the outside, the app lives at:
+
+- `http://103.117.150.77/` — the TODO UI
+- `http://103.117.150.77/api/todos` — the API
+
+Nothing else may be exposed on port 80. The API and web containers may
+talk to each other however you like internally.
+
 ## The task
 
 Set up CI/CD so that pushing to `main` automatically deploys the app to the
@@ -45,9 +63,11 @@ pushes images to a container registry, the VM pulls and runs them.
 7. **Swap**: the 4 GB swap file must exist and be active
    (`free -h` on the VM must show it).
 8. **Health check**: after each deploy, the pipeline verifies
-   `GET http://103.117.150.77:<port>/todos` returns `200`. A red pipeline
+   `GET http://103.117.150.77/api/todos` returns `200` and
+   `GET http://103.117.150.77/` returns the web page. A red pipeline
    means a broken deploy.
-9. **Port discipline**: the app must be reachable without SSH tunneling.
+9. **Port 80 only**: everything is reachable through Traefik on port 80 —
+   no other app ports exposed to the outside.
 10. **Docs**: your repo must contain a short `DEPLOYMENT.md` — architecture
     diagram (even ASCII), what runs where, how a deploy flows, how you would
     roll back a bad release.
@@ -59,7 +79,8 @@ Grading is done by pushing a commit to `main` and watching:
 - [ ] Pipeline starts on its own, builds and pushes images (not on the VM)
 - [ ] A 4 GB swap file exists and is active on the VM
 - [ ] VM is running the new version within ~10 minutes, no human action
-- [ ] `GET /todos` returns `200` with the new behavior
+- [ ] `GET http://103.117.150.77/api/todos` returns `200` and `/` serves the UI
+- [ ] Traefik is the entrypoint on port 80; no app ports exposed directly
 - [ ] A `schema.prisma` change ships and is applied automatically on deploy
 - [ ] `docker ps` (or equivalent) on the VM shows images pulled from a registry
 - [ ] No secrets anywhere in the repo or pipeline logs
