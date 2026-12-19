@@ -52,25 +52,28 @@ pushes images to a container registry, the VM pulls and runs them.
 
 1. **CI/CD tool: GitHub Actions. Mandatory.** No other CI platform.
 2. **Pipeline**: push to `main` triggers build → push → deploy. Fully automatic.
-3. **Registry**: images must live in a container registry, not on the VM.
+3. **Compose file**: the VM must run the stack via a file named exactly
+   `docker-compose.prod.yml`. No ad-hoc `docker run` commands in the deploy
+   step — everything (Traefik, API, web, Postgres) is declared in that file.
+4. **Registry**: images must live in a container registry, not on the VM.
    GHCR is recommended (free for public repos), but any registry is
    acceptable — public Docker Hub is fine too.
-4. **Secrets**: the SSH private key and all credentials live in GitHub
+5. **Secrets**: the SSH private key and all credentials live in GitHub
    Actions secrets. A leaked secret is an automatic fail.
-5. **Database**: Postgres runs on the VM as a container, with a persistent
+6. **Database**: Postgres runs on the VM as a container, with a persistent
    volume. Your data must survive redeploys.
-6. **Migrations**: deploys apply Prisma schema changes automatically. The
+7. **Migrations**: deploys apply Prisma schema changes automatically. The
    deploy step runs the migration every time — if a commit changes
    `schema.prisma`, the new schema reaches the database with no manual
    `db push` over SSH. Prove it: add a column, push, show the deployed
    app uses it.
-7. **Swap**: the 4 GB swap file must exist and be active
+8. **Swap**: the 4 GB swap file must exist and be active
    (`free -h` on the VM must show it).
-8. **Health check**: after each deploy, the pipeline verifies
+9. **Health check**: after each deploy, the pipeline verifies
    `GET http://103.117.150.77/api/todos` returns `200` and
    `GET http://103.117.150.77/` returns the web page. A red pipeline
    means a broken deploy.
-9. **Port 80 only**: everything is reachable through Traefik on port 80 —
+10. **Port 80 only**: everything is reachable through Traefik on port 80 —
    no other app ports exposed to the outside.
 
 ## Acceptance criteria
