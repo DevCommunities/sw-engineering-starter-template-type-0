@@ -72,9 +72,6 @@ pushes images to a container registry, the VM pulls and runs them.
    means a broken deploy.
 9. **Port 80 only**: everything is reachable through Traefik on port 80 —
    no other app ports exposed to the outside.
-10. **Docs**: your repo must contain a short `DEPLOYMENT.md` — architecture
-    diagram (even ASCII), what runs where, how a deploy flows, how you would
-    roll back a bad release.
 
 ## Acceptance criteria
 
