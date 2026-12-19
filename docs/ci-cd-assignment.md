@@ -6,7 +6,8 @@ deploy the app to a real VM with a real CI/CD pipeline.
 
 ## The target
 
-A single, very low-spec VM:
+You get **your own VM** — no one else deploys to it. Wrecking it is your
+problem; break it and you fix it.
 
 - Host: `103.117.150.77`
 - User: `engineer`
@@ -37,9 +38,11 @@ talk to each other however you like internally.
 
 ## The task
 
-Set up CI/CD so that pushing to `main` automatically deploys the app to the
-VM. Anyone should be able to see the latest version live within minutes of a
-merge, with **zero manual steps** — no one SSHes in to deploy.
+Work in **your own copy of the starter repo** (fork or clone — the pipeline
+lives there as `.github/workflows/`). Set up CI/CD so that pushing to `main`
+automatically deploys the app to the VM. Anyone should be able to see the
+latest version live within minutes of a merge, with **zero manual steps** —
+no one SSHes in to deploy.
 
 **Hard constraint: you must NOT build the Docker images on the VM.**
 Everything else is your choice, but the expected shape is: CI builds and
@@ -54,12 +57,13 @@ pushes images to a container registry, the VM pulls and runs them.
    acceptable — public Docker Hub is fine too.
 4. **Secrets**: the SSH private key and all credentials live in GitHub
    Actions secrets. A leaked secret is an automatic fail.
-5. **Database**: Postgres runs on the VM with a persistent volume.
-6. **Migrations**: your pipeline must detect and apply Prisma schema
-   changes automatically on deploy. When a commit changes
-   `schema.prisma`, the new schema must be applied to the database as
-   part of the deploy — no manual `db push` over SSH. Test this: add a
-   column, push, and prove the deployed app uses it.
+5. **Database**: Postgres runs on the VM as a container, with a persistent
+   volume. Your data must survive redeploys.
+6. **Migrations**: deploys apply Prisma schema changes automatically. The
+   deploy step runs the migration every time — if a commit changes
+   `schema.prisma`, the new schema reaches the database with no manual
+   `db push` over SSH. Prove it: add a column, push, show the deployed
+   app uses it.
 7. **Swap**: the 4 GB swap file must exist and be active
    (`free -h` on the VM must show it).
 8. **Health check**: after each deploy, the pipeline verifies
